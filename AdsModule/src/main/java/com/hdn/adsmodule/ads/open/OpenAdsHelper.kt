@@ -23,12 +23,8 @@ class OpenAdsHelper : DefaultLifecycleObserver, Application.ActivityLifecycleCal
 
     override fun onStart(owner: LifecycleOwner) {
         currentActivity?.let { activity ->
-            if (OpenAds.disableClasses.contains(activity.javaClass)) return@let
-            if (OpenAds.canShowOpenAdNow()) {
+            if (!OpenAds.disableClasses.contains(activity.javaClass)) {
                 Overlay.start(activity)
-            } else {
-                // Không show được ad -> KHÔNG bật Overlay; tranh thủ preload cho lần sau
-                OpenAds.initOpenAds { }
             }
         }
     }
