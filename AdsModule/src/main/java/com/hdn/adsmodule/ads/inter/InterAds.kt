@@ -5,6 +5,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
@@ -13,7 +15,9 @@ import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.common.AdValue as SdkAdValue
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
+import com.hdn.adsmodule.R
 import com.hdn.adsmodule.ads.AdUnitParser
+import com.hdn.adsmodule.ads.fullDialog.FullScreenDialog
 import com.hdn.adsmodule.ads.AdsController
 import com.hdn.adsmodule.ads.AdsIdConfig
 import com.hdn.adsmodule.ads.AdsManager
@@ -167,6 +171,8 @@ object InterAds {
         useWithoutVip: Boolean = false,
         autoCache: Boolean = true,
         fakeLoadingTime: Long = 0L,
+        nativeKey: String = "",
+        dialogRes: Int = 0,
         callback: InterCallback?
     ) {
         isCoolingDown = false
@@ -194,7 +200,7 @@ object InterAds {
                 handler.postDelayed({
                     LoadingDialog.dismiss()
                     if (isCanForceShowAds) {
-                        showAdsFull(activity, useWithoutVip, autoCache, callback)
+                        showAdsFull(activity, useWithoutVip, autoCache, nativeKey, dialogRes, callback)
                     } else {
                         callback?.invoke(false)
                     }
@@ -216,7 +222,7 @@ object InterAds {
                     handler.postDelayed({
                         LoadingDialog.dismiss()
                         if (isCanForceShowAds) {
-                            showAdsFull(activity, useWithoutVip, autoCache, callback)
+                            showAdsFull(activity, useWithoutVip, autoCache, nativeKey, dialogRes, callback)
                         } else {
                             callback?.invoke(false)
                         }
@@ -233,7 +239,7 @@ object InterAds {
 
         // Có ad sẵn -> show luôn, khỏi loading
         if (isCanForceShowAds) {
-            showAdsFull(activity, useWithoutVip, autoCache, callback)
+            showAdsFull(activity, useWithoutVip, autoCache, nativeKey, dialogRes, callback)
             return
         }
         // Đang load dở -> không show chồng
@@ -249,7 +255,7 @@ object InterAds {
             onLoadSuccess = {
                 LoadingDialog.dismiss()
                 if (isCanForceShowAds) {
-                    showAdsFull(activity, useWithoutVip, autoCache, callback)
+                    showAdsFull(activity, useWithoutVip, autoCache, nativeKey, dialogRes, callback)
                 } else {
                     callback?.invoke(false)
                 }
@@ -268,6 +274,8 @@ object InterAds {
         activity: Activity?,
         useWithoutVip: Boolean = false,
         fakeLoadingTime: Long = 0L,
+        nativeKey: String = "",
+        dialogRes: Int = 0,
         callback: InterCallback?
     ) {
         AdsManager.onAdsLog(AdsLog(AdsLog.Type.INTER, "", AdsLog.Action.SHOW, AdsLog.Mess.CALL_SHOW, null))
@@ -286,7 +294,7 @@ object InterAds {
                 handler.postDelayed({
                     LoadingDialog.dismiss()
                     if (isCanShowAds) {
-                        showAdsFull(activity, useWithoutVip, callback = callback)
+                        showAdsFull(activity, useWithoutVip, nativeKey = nativeKey, dialogRes = dialogRes, callback = callback)
                     } else {
                         callback?.invoke(false)
                     }
@@ -307,7 +315,7 @@ object InterAds {
                     handler.postDelayed({
                         LoadingDialog.dismiss()
                         if (isCanShowAds) {
-                            showAdsFull(activity, useWithoutVip, callback = callback)
+                            showAdsFull(activity, useWithoutVip, nativeKey = nativeKey, dialogRes = dialogRes, callback = callback)
                         } else {
                             callback?.invoke(false)
                         }
@@ -322,7 +330,7 @@ object InterAds {
         }
 
         if (isCanShowAds && activity is AppCompatActivity) {
-            showAdsFull(activity, useWithoutVip, callback = callback)
+            showAdsFull(activity, useWithoutVip, nativeKey = nativeKey, dialogRes = dialogRes, callback = callback)
         } else {
             AdsManager.onAdsLog(AdsLog(AdsLog.Type.INTER, "", AdsLog.Action.SHOW, AdsLog.Mess.ERR_CALL_SHOW, null))
             initInterAds(useWithoutVip = useWithoutVip)
@@ -334,6 +342,9 @@ object InterAds {
         context: AppCompatActivity,
         useWithoutVip: Boolean,
         autoCache: Boolean = true,
+        // nativeKey rỗng = không show native full; có -> show native full bên dưới inter (giống inter splash)
+        nativeKey: String = "",
+        dialogRes: Int = 0,
         callback: InterCallback?
     ) {
         if (!AdsController.canShowAds(useWithoutVip)) {
@@ -346,6 +357,8 @@ object InterAds {
             callback?.invoke(false)
             return
         }
+
+        var nativeDialog: FullScreenDialog? = null
 
         // NextGen: gộp paid + full-screen events vào adEventCallback
         currentAd.adEventCallback = object : InterstitialAdEventCallback {
@@ -360,6 +373,16 @@ object InterAds {
             override fun onAdShowedFullScreenContent() {
                 AdsManager.onAdsLog(AdsLog(AdsLog.Type.INTER, "", AdsLog.Action.SHOW_ADS_FULL, AdsLog.Mess.SHOW_SUCCESS, null))
                 isShowing = true
+                // Add dialog native ngay khi inter đã che màn -> native load trong lúc user xem inter,
+                // tắt inter là thấy native full nằm sẵn bên dưới
+                if (nativeKey.isNotEmpty()) MainThread.run {
+                    if (context.isFinishing || context.isDestroyed) return@run
+                    AdsManager.onAdsLog(AdsLog(AdsLog.Type.INTER, "", AdsLog.Action.SHOW_DIALOG_ADS, AdsLog.Mess.CALL_SHOW, null))
+                    nativeDialog = FullScreenDialog.newInstance(
+                        if (dialogRes != 0) dialogRes else R.layout.template_native_full,
+                        nativeKey
+                    ).also { it.showAllowingStateLoss(context.supportFragmentManager, "InterNativeFull") }
+                }
             }
 
             override fun onAdClicked() {
@@ -378,7 +401,20 @@ object InterAds {
                 mInterstitialAd = null
                 startDelay()
                 if (autoCache) initInterAds(useWithoutVip = useWithoutVip)
-                callback?.invoke(true)
+                // Có native full -> chỉ báo xong khi user đóng native (MainThread giữ thứ tự sau onAdShowed)
+                MainThread.run {
+                    val dialog = nativeDialog
+                    if (dialog == null) {
+                        callback?.invoke(true)
+                        return@run
+                    }
+                    dialog.lifecycle.addObserver(object : DefaultLifecycleObserver {
+                        override fun onDestroy(owner: LifecycleOwner) {
+                            AdsManager.onAdsLog(AdsLog(AdsLog.Type.INTER, "", AdsLog.Action.SHOW_DIALOG_ADS, "dialog_dismiss", null))
+                            callback?.invoke(true)
+                        }
+                    })
+                }
             }
         }
 

@@ -224,7 +224,7 @@ object AdsManager {
         fakeLoadingTime: Long = 0L,
         callback: InterCallback?
     ) {
-        InterAds.showAdsBreak(activity, useWithoutVip, fakeLoadingTime, callback.onMain())
+        InterAds.showAdsBreak(activity, useWithoutVip, fakeLoadingTime, callback = callback.onMain())
     }
 
     // forceShow = load-and-show. Loading bắn ra ngoài qua AdLoading.onLoading.
@@ -238,7 +238,36 @@ object AdsManager {
         fakeLoadingTime: Long = 0L,
         callback: InterCallback?
     ) {
-        InterAds.forceShowAdsBreak(activity, useWithoutVip, autoCache, fakeLoadingTime, callback.onMain())
+        InterAds.forceShowAdsBreak(activity, useWithoutVip, autoCache, fakeLoadingTime, callback = callback.onMain())
+    }
+
+    // Inter kèm native full bên dưới (giống inter splash): tắt inter thấy native full,
+    // callback(true) chỉ bắn khi user đóng native. dialogRes = 0 -> template_native_full mặc định.
+    @JvmStatic
+    @JvmOverloads
+    fun showInterAds(
+        activity: AppCompatActivity,
+        dialogRes: Int,
+        nativeKey: String,
+        useWithoutVip: Boolean = false,
+        fakeLoadingTime: Long = 0L,
+        callback: InterCallback?
+    ) {
+        InterAds.showAdsBreak(activity, useWithoutVip, fakeLoadingTime, nativeKey, dialogRes, callback.onMain())
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun forceShowInterAds(
+        activity: AppCompatActivity,
+        dialogRes: Int,
+        nativeKey: String,
+        useWithoutVip: Boolean = false,
+        autoCache: Boolean = true,
+        fakeLoadingTime: Long = 0L,
+        callback: InterCallback?
+    ) {
+        InterAds.forceShowAdsBreak(activity, useWithoutVip, autoCache, fakeLoadingTime, nativeKey, dialogRes, callback.onMain())
     }
 
     //    reward

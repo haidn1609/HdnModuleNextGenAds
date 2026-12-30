@@ -32,7 +32,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void initData() {
         AdsManager.setDebug(true);
-        AdsManager.setVip(true);
+        AdsManager.setVip(false);
         AdsManager.setEnabled(true);
         RemoteManager.initRemoteConfig(() -> {
             Toast.makeText(this, "config done", Toast.LENGTH_SHORT).show();
@@ -68,6 +68,11 @@ public class MainActivity extends AppCompatActivity {
         }, 1500L));
         binding.showIta.setOnClickListener(view -> AdsManager.showInterAds(this, false, 1000L, success -> {
             Toast.makeText(this, "ita show done: " + success, Toast.LENGTH_SHORT).show();
+            return null;
+        }));
+        // inter thường kèm native full bên dưới, callback bắn khi user đóng native
+        binding.showItaNative.setOnClickListener(view -> AdsManager.showInterAds(this, 0, "native_dialog_full", false, 1000L, success -> {
+            Toast.makeText(this, "ita + native done: " + success, Toast.LENGTH_SHORT).show();
             return null;
         }));
         binding.showItaFix.setOnClickListener(view -> AdsManager.forceShowInterAds(this, false, false, 1000L, success -> {

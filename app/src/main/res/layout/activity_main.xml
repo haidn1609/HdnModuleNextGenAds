@@ -68,6 +68,13 @@
                         tools:ignore="HardcodedText" />
                 </LinearLayout>
 
+                <Button
+                    android:id="@+id/show_ita_native"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="show ita + native full"
+                    tools:ignore="HardcodedText" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">

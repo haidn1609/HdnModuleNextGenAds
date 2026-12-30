@@ -92,6 +92,11 @@ show ads
 AdsManager.showInterAds(activity){
           //action when show done
       }
+// kèm native full bên dưới (giống inter splash): dialogRes = 0 dùng template_native_full mặc định,
+// callback(true) chỉ bắn khi user đóng native. forceShowInterAds cũng có overload tương tự.
+AdsManager.showInterAds(activity, dialogRes = 0, nativeKey = "native_dialog_full") { success ->
+    //action show done
+}
 ```
 ### Interstitial Splash
 Set id
