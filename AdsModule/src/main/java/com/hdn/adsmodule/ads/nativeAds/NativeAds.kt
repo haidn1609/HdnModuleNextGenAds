@@ -64,11 +64,13 @@ object NativeAds {
         container: FrameLayout? = null,
         @LayoutRes layoutRes: Int = 0,
         loadIfMissing: Boolean = false,
-        cacheSize: Int = 1
+        cacheSize: Int = 1,
+        onFailed: (() -> Unit)? = null
     ): Boolean {
 
         if (!AdsController.canShowAds()) {
             clear(container)
+            onFailed?.invoke()
             return false
         }
 
@@ -99,6 +101,7 @@ object NativeAds {
             Action.LOAD_AND_SHOW -> {
 
                 if (container == null || layoutRes == 0) {
+                    onFailed?.invoke()
                     return false
                 }
 
@@ -106,7 +109,8 @@ object NativeAds {
                     activity = activity,
                     container = container,
                     layoutResId = layoutRes,
-                    cacheSize = cacheSize
+                    cacheSize = cacheSize,
+                    onFailed = onFailed
                 )
             }
         }
@@ -192,7 +196,9 @@ object NativeAds {
         resId: Int,
         container: FrameLayout,
         loadIfMissing: Boolean = false,
-        cacheSize: Int = 1
+        cacheSize: Int = 1,
+        // Gọi khi không có ad để show (key chưa addNative, không được show ads, hoặc tải lỗi hết ID)
+        onFailed: (() -> Unit)? = null
     ): Boolean {
         val nativeModel = getNative(key)
         return if (nativeModel != null) {
@@ -203,9 +209,11 @@ object NativeAds {
                 container = container,
                 layoutRes = resId,
                 loadIfMissing = loadIfMissing,
-                cacheSize = cacheSize
+                cacheSize = cacheSize,
+                onFailed = onFailed
             )
         } else {
+            onFailed?.invoke()
             false
         }
     }

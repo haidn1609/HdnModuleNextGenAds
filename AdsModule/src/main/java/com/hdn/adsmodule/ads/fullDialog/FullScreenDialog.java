@@ -26,6 +26,13 @@ public class FullScreenDialog extends DialogFragment {
     private static final String KEY_NATIVE_KEY = "native_key";
     private int layoutRes = R.layout.template_native_full;
     private String nativeKey = "";
+    @Nullable
+    private Runnable onNativeFailed;
+
+    /** Gọi khi native không có ad để show. Không set thì dialog giữ nguyên (user tự bấm đóng). */
+    public void setOnNativeFailed(@Nullable Runnable onNativeFailed) {
+        this.onNativeFailed = onNativeFailed;
+    }
     public static FullScreenDialog newInstance(@LayoutRes int layoutRes,String nativeKey) {
         FullScreenDialog dialog = new FullScreenDialog();
 
@@ -92,7 +99,11 @@ public class FullScreenDialog extends DialogFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         Log.e("zzz", "onViewCreated: "+layoutRes );
-        NativeAds.loadAndShow(requireActivity(),nativeKey,layoutRes,binding.flNative,false,1);
+        // Không có native (tải lỗi hết ID, không được show ads...): để người gọi quyết định có đóng không
+        NativeAds.loadAndShow(requireActivity(), nativeKey, layoutRes, binding.flNative, false, 1, () -> {
+            if (onNativeFailed != null && isAdded()) onNativeFailed.run();
+            return kotlin.Unit.INSTANCE;
+        });
         binding.ivClose.setOnClickListener(v -> {
             requireDialog().dismiss();
             dismiss();

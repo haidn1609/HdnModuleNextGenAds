@@ -52,7 +52,9 @@ class NativeAdManager(
     private data class PendingShow(
         val activityRef: WeakReference<Activity>,
         val containerRef: WeakReference<FrameLayout>,
-        val layoutResId: Int
+        val layoutResId: Int,
+        // Báo khi đã thử hết ID mà không có ad để show (vd. dialog native full tự đóng, không để trống)
+        val onFailed: (() -> Unit)? = null
     )
 
     fun preload(
@@ -211,6 +213,11 @@ class NativeAdManager(
                 )
             )
 
+            // Có người chờ báo lỗi (dialog native full): báo rồi bỏ lượt chờ; không có thì giữ chờ như cũ
+            pending.onFailed?.let {
+                pendingShow = null
+                it()
+            }
             return
         }
 
@@ -284,12 +291,14 @@ class NativeAdManager(
     }
 
     fun loadAndShow(
-        activity: Activity, container: FrameLayout, layoutResId: Int, cacheSize: Int = 1
+        activity: Activity, container: FrameLayout, layoutResId: Int, cacheSize: Int = 1,
+        onFailed: (() -> Unit)? = null
     ): Boolean {
 
         if (!AdsController.canShowAds()) {
             container.removeAllViews()
             destroy()
+            onFailed?.invoke()
             return false
         }
 
@@ -313,7 +322,7 @@ class NativeAdManager(
         }
 
         pendingShow = PendingShow(
-            WeakReference(activity), WeakReference(container), layoutResId
+            WeakReference(activity), WeakReference(container), layoutResId, onFailed
         )
 
         if (!isLoading) {

@@ -6,6 +6,7 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
@@ -359,6 +360,9 @@ object InterAds {
         }
 
         var nativeDialog: FullScreenDialog? = null
+        // Inter đang che màn: native lỗi lúc này thì đóng dialog luôn (user chưa thấy dialog trống);
+        // inter đã tắt thì giữ dialog để user tự bấm đóng
+        var interOnScreen = false
 
         // NextGen: gộp paid + full-screen events vào adEventCallback
         currentAd.adEventCallback = object : InterstitialAdEventCallback {
@@ -373,6 +377,7 @@ object InterAds {
             override fun onAdShowedFullScreenContent() {
                 AdsManager.onAdsLog(AdsLog(AdsLog.Type.INTER, "", AdsLog.Action.SHOW_ADS_FULL, AdsLog.Mess.SHOW_SUCCESS, null))
                 isShowing = true
+                interOnScreen = true
                 // Add dialog native ngay khi inter đã che màn -> native load trong lúc user xem inter,
                 // tắt inter là thấy native full nằm sẵn bên dưới
                 if (nativeKey.isNotEmpty()) MainThread.run {
@@ -381,7 +386,10 @@ object InterAds {
                     nativeDialog = FullScreenDialog.newInstance(
                         if (dialogRes != 0) dialogRes else R.layout.template_native_full,
                         nativeKey
-                    ).also { it.showAllowingStateLoss(context.supportFragmentManager, "InterNativeFull") }
+                    ).also { d ->
+                        d.setOnNativeFailed { if (interOnScreen && d.isAdded) d.dismissAllowingStateLoss() }
+                        d.showAllowingStateLoss(context.supportFragmentManager, "InterNativeFull")
+                    }
                 }
             }
 
@@ -398,13 +406,16 @@ object InterAds {
             override fun onAdDismissedFullScreenContent() {
                 AdsManager.onAdsLog(AdsLog(AdsLog.Type.INTER, "", AdsLog.Action.SHOW_ADS_FULL, AdsLog.Mess.SHOW_DISMISS, null))
                 isShowing = false
+                interOnScreen = false
                 mInterstitialAd = null
                 startDelay()
                 if (autoCache) initInterAds(useWithoutVip = useWithoutVip)
                 // Có native full -> chỉ báo xong khi user đóng native (MainThread giữ thứ tự sau onAdShowed)
                 MainThread.run {
                     val dialog = nativeDialog
-                    if (dialog == null) {
+                    // Native lỗi nên dialog đã tự đóng trong lúc inter còn hiện: observer thêm vào sẽ không
+                    // nhận onDestroy nữa -> báo xong luôn, tránh treo callback
+                    if (dialog == null || dialog.lifecycle.currentState == Lifecycle.State.DESTROYED) {
                         callback?.invoke(true)
                         return@run
                     }
