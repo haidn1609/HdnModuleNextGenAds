@@ -12,7 +12,9 @@ import com.hdn.adsmodule.ads.inter.InterAds;
 import com.hdn.adsmodule.ads.inter.InterSplashAds;
 import com.hdn.adsmodule.ads.open.OpenAds;
 import com.hdn.adsmodule.ads.reward.RewardAds;
+import com.hdn.adsmodule.model.BannerMargin;
 import com.hdn.adsmodule.model._enum.BannerType;
+import com.google.android.libraries.ads.mobile.sdk.banner.AdSize;
 import com.hdn.theme.testmoduleads.databinding.ActivityMainBinding;
 
 import java.util.ArrayList;
@@ -50,7 +52,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void initEvent() {
-        binding.showBna.setOnClickListener(v -> AdsManager.showBannerAds(this, BannerType.NORMAL, binding.adFrame));
+        binding.showBna.setOnClickListener(v -> AdsManager.showBannerAds(this, BannerType.NORMAL, binding.adFrame, new BannerMargin(16, 0, 16, 0)));
+        // banner to 300x250 có margin
+        binding.showBnaBig.setOnClickListener(v -> AdsManager.showBannerAds(this, BannerType.NORMAL, binding.adFrame, new BannerMargin(16, 8, 16, 8), AdSize.MEDIUM_RECTANGLE));
         binding.showBnca.setOnClickListener(v -> AdsManager.showBannerAds(this, BannerType.COLLAPSIBLE, binding.adFrame));
 
         binding.showOpa.setOnClickListener(view -> AdsManager.showOpenAds(this, null));

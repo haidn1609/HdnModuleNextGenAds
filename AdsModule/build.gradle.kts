@@ -37,6 +37,12 @@ android {
         jvmTarget = "11"
     }
 
+    // Publish kèm sources jar để Android Studio ở app dùng thư viện xem được full source Kotlin
+    publishing {
+        singleVariant("release") {
+            withSourcesJar()
+        }
+    }
 }
 
 dependencies {
@@ -51,6 +57,12 @@ dependencies {
     implementation("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.2.1")
     implementation("com.facebook.shimmer:shimmer:0.5.0")
     implementation("com.google.code.gson:gson:2.14.0")
+}
+
+// JitPack đổi tên file sources thành <repo>-<ver>-sources.jar nhưng file .module vẫn trỏ url "<repo>-<ver>.jar" (404)
+// -> Android Studio không tải được sources. Tắt Gradle module metadata để Gradle dùng POM + classifier "sources".
+tasks.withType<GenerateModuleMetadata> {
+    enabled = false
 }
 
 afterEvaluate {

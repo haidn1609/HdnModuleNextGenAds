@@ -91,6 +91,13 @@
                         tools:ignore="HardcodedText" />
                 </LinearLayout>
 
+                <Button
+                    android:id="@+id/show_bna_big"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="show bna big (300x250 + margin)"
+                    tools:ignore="HardcodedText" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">

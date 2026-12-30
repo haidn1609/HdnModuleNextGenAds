@@ -37,12 +37,8 @@ MobileAds.initialize(
 ```
 > Next-Gen SDK: App ID truyền qua `InitializationConfig`. **KHÔNG** cần meta-data `com.google.android.gms.ads.APPLICATION_ID` trong Manifest nữa (SDK không còn `MobileAdsInitProvider`).
 
-Add AndroidManifest.xml
-```xml
-<activity
-    android:name="com.hdn.adsmodule.ads.open.Overlay"
-    android:exported="false"/>
-```
+Custom màn Overlay (open ads): tạo `res/layout/activity_overlay.xml` trong app, layout này sẽ được dùng thay layout của thư viện.
+Id tùy chọn: `imgAvatar` (ImageView, gán icon app), `btnContinue` (click để đóng).
 add build.gradle
 ```kotlin
 buildFeatures {
@@ -63,6 +59,8 @@ init in application
 OpenAdsHelper().setup(application)
 //disable activity if you dont want show
 OpenAds.disableAdsOpenForActivity(YourActivity::class.java)
+// cooldown giữa 2 lần show open (ms), mặc định 60000
+AdsManager.setOpenAdsTime(60000)
 ```
 load ads
 ```kotlin
@@ -147,6 +145,11 @@ show ads
 AdsManager.showBannerAds(activity, BannerType.NORMAL, viewContainer)
 // collapse banner
 AdsManager.showBannerAds(activity, BannerType.COLLAPSIBLE, viewContainer)
+// margin quanh banner (dp), adaptive size co theo start + end
+AdsManager.showBannerAds(activity, BannerType.NORMAL, viewContainer, BannerMargin.symmetric(horizontal = 16))
+// banner size cố định (mặc định adaptive): AdSize.BANNER, LARGE_BANNER, MEDIUM_RECTANGLE, AdSize(w, h)...
+// Next-Gen: AdSize thuộc package com.google.android.libraries.ads.mobile.sdk.banner
+AdsManager.showBannerAds(activity, BannerType.NORMAL, viewContainer, BannerMargin.NONE, AdSize.MEDIUM_RECTANGLE)
 ```
 ### Reward Ads
 Set id

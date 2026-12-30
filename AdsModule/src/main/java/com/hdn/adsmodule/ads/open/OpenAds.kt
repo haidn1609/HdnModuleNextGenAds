@@ -37,6 +37,14 @@ object OpenAds {
     val disableClasses: ArrayList<Class<*>> = arrayListOf()
     private var loadTimeOpenAd: Long = 0
     var flagQC: Int = 1
+    var openAdsTime = 60000L
+        private set
+
+    // Cấu hình thời gian cooldown giữa 2 lần show open (ms)
+    @JvmStatic
+    fun setOpenAdsTime(timeMillis: Long) {
+        openAdsTime = timeMillis
+    }
     private var currentAdUnitIds: List<String> = emptyList()
 
     private val handler = Handler(Looper.getMainLooper())
@@ -177,7 +185,7 @@ object OpenAds {
     fun startDelay() {
         flagQC = 0
         handler.removeCallbacks(runnable)
-        handler.postDelayed(runnable, if (AdsController.isDebug) 0 else 60000)
+        handler.postDelayed(runnable, openAdsTime)
     }
 
     @JvmStatic
